@@ -98,6 +98,7 @@ go_library(
         "rule_implementation_wrappers.go",
         "rule_usage_incoming_edge_transition.go",
         "select.go",
+        "semantics_version.go",
         "source_tree.go",
         "stable_input_root_path.go",
         "starlark_value_encoders.go",

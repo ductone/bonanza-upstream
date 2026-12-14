@@ -182,6 +182,7 @@ func main() {
 							/* leaseValidationContextSource = */ nil,
 						),
 						cacheTagSignaturePrivateKey,
+						model_analysis.SemanticsVersion,
 						configuration.GetUploadConcurrency(),
 						cacheLookupResultIndirectionMaximumAge.AsDuration(),
 						binaryEncoderFactory,

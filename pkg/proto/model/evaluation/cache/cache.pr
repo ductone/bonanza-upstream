@@ -26,6 +26,11 @@ message ActionTagKeyData {
   // of the objects that are written to the cache, actions using
   // different chunking parameters should not share cache entries.
   bonanza.model.chunking.Parameters chunking_parameters = 3;
+
+  // Version of the evaluation semantics implemented by the worker. As
+  // this is part of the tag key hash, results cached by workers
+  // implementing different semantics are not shared.
+  uint64 semantics_version = 4;
 }
 
 message DependenciesHashRecord {

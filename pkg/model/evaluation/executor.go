@@ -64,6 +64,7 @@ type executor struct {
 	bufferedObjectsCacheReplacementPolicy  eviction_pb.CacheReplacementPolicy
 	tagResolver                            tag.Resolver[object.Namespace]
 	cacheTagSignaturePrivateKey            ed25519.PrivateKey
+	semanticsVersion                       uint64
 	uploadConcurrency                      uint32
 	cacheLookupResultIndirectionMaximumAge time.Duration
 	binaryEncoderFactory                   model_encoding.BinaryEncoderFactory
@@ -73,6 +74,10 @@ type executor struct {
 
 // NewExecutor creates a remote worker that is capable of executing
 // remote evaluation requests.
+//
+// The semantics version is included in the tag keys under which
+// evaluation results are cached, so that results computed by different
+// implementations of the computer are not shared.
 func NewExecutor(
 	objectDownloader object.Downloader[object.GlobalReference],
 	computerFactory ComputerFactory[buffered.Reference, *model_core.LeakCheckingReferenceMetadata[buffered.ReferenceMetadata]],
@@ -83,6 +88,7 @@ func NewExecutor(
 	bufferedObjectsCacheReplacementPolicy eviction_pb.CacheReplacementPolicy,
 	tagResolver tag.Resolver[object.Namespace],
 	cacheTagSignaturePrivateKey ed25519.PrivateKey,
+	semanticsVersion uint64,
 	uploadConcurrency uint32,
 	cacheLookupResultIndirectionMaximumAge time.Duration,
 	binaryEncoderFactory model_encoding.BinaryEncoderFactory,
@@ -99,6 +105,7 @@ func NewExecutor(
 		bufferedObjectsCacheReplacementPolicy:  bufferedObjectsCacheReplacementPolicy,
 		tagResolver:                            tagResolver,
 		cacheTagSignaturePrivateKey:            cacheTagSignaturePrivateKey,
+		semanticsVersion:                       semanticsVersion,
 		uploadConcurrency:                      uploadConcurrency,
 		cacheLookupResultIndirectionMaximumAge: cacheLookupResultIndirectionMaximumAge,
 		binaryEncoderFactory:                   binaryEncoderFactory,
@@ -263,7 +270,8 @@ func (e *executor) execute(ctx context.Context, action *model_executewithstorage
 		actionTagKeyData := (&model_evaluation_cache_pb.ActionTagKeyDataBuilder{}).
 			SetCommonTagKeyData(commonTagKeyData.Build()).
 			SetKeyReferencesWithOverridesHash(keyReferencesWithOverridesHasher.Sum(nil)).
-			SetChunkingParameters(protorecord.NewEmbedded(actionMessage.Message.GetChunkingParameters(), func(int) *int { panic("action tag key data cannot contain references") }))
+			SetChunkingParameters(protorecord.NewEmbedded(actionMessage.Message.GetChunkingParameters(), func(int) *int { panic("action tag key data cannot contain references") })).
+			SetSemanticsVersion(e.semanticsVersion)
 		actionTagKeyReference, err := object.NewLocalReferenceFromData(referenceFormat, object.OutgoingReferencesList[object.LocalReference]{}, util.Must(protorecord.Marshal(actionTagKeyData.Build())))
 		if err != nil {
 			setFailure(status.Convert(err))
